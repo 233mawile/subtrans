@@ -171,4 +171,37 @@ describe("transformSubscription", () => {
     });
     expect(result.ok ? null : result.error.cause).not.toBeInstanceOf(Error);
   });
+
+  it("passes vars into the sandbox processor context", async () => {
+    const result = await transformSubscription({
+      processorSource: `export default function process(config, ctx) {
+        return {
+          ...config,
+          proxies: [
+            ...(config.proxies || []),
+            {
+              name: "Injected",
+              type: "ss",
+              server: ctx.vars.sg_host,
+              port: Number(ctx.vars.sg_port || 443),
+              cipher: "2022-blake3-aes-128-gcm",
+              password: ctx.vars.sg_pass,
+            },
+          ],
+        };
+      }`,
+      subscriptionText,
+      vars: {
+        sg_host: "34.2.140.19",
+        sg_port: "443",
+        sg_pass: "secret==",
+      },
+    });
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.output).toContain("34.2.140.19");
+      expect(result.output).toContain("secret==");
+    }
+  });
 });

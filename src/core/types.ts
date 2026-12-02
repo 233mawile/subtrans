@@ -1,6 +1,7 @@
 export interface TransformInput {
   processorSource: string;
   subscriptionText: string;
+  vars?: Record<string, string>;
 }
 
 export type TransformErrorCode = "input" | "script" | "core";

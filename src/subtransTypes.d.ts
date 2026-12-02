@@ -131,4 +131,11 @@ export interface RuleProvider {
   [key: string]: unknown;
 }
 
-export type Processor = (config: ClashConfig) => ClashConfig;
+export interface ProcessorContext {
+  vars: Record<string, string>;
+}
+
+export type Processor = (
+  config: ClashConfig,
+  context?: ProcessorContext,
+) => ClashConfig;

@@ -143,16 +143,17 @@ function getProcessorFunction(
   );
 }
 
-function createConfigHandle(
+function createJsonHandle(
   context: QuickJSContext,
-  config: ClashConfig,
-  processorFilename: string,
+  value: unknown,
+  filename: string,
+  messagePrefix: string,
 ): QuickJSHandle {
   return unwrapGlobalEvalHandle(
     context,
-    `(${JSON.stringify(config)})`,
-    `${processorFilename}:input`,
-    "Failed to prepare processor input",
+    `(${JSON.stringify(value)})`,
+    filename,
+    messagePrefix,
   );
 }
 
@@ -160,11 +161,13 @@ function callProcessor(
   context: QuickJSContext,
   processorHandle: QuickJSHandle,
   configHandle: QuickJSHandle,
+  contextHandle: QuickJSHandle,
 ): QuickJSHandle {
   const result = context.callFunction(
     processorHandle,
     context.undefined,
     configHandle,
+    contextHandle,
   );
 
   if (isFail(result)) {
@@ -199,6 +202,7 @@ export async function runSandboxProcessor(
   config: ClashConfig,
   processorSource: string,
   processorFilename = "processor.js",
+  vars: Record<string, string> = {},
 ): Promise<ClashConfig> {
   const quickJs = await getQuickJs();
   const runtime = quickJs.newRuntime();
@@ -215,11 +219,30 @@ export async function runSandboxProcessor(
       getProcessorFunction(context, processorSource, processorFilename),
       (processorHandle) =>
         withHandle(
-          createConfigHandle(context, config, processorFilename),
+          createJsonHandle(
+            context,
+            config,
+            `${processorFilename}:input`,
+            "Failed to prepare processor input",
+          ),
           (configHandle) =>
-            dumpNextConfig(
-              context,
-              callProcessor(context, processorHandle, configHandle),
+            withHandle(
+              createJsonHandle(
+                context,
+                { vars },
+                `${processorFilename}:context`,
+                "Failed to prepare processor context",
+              ),
+              (contextHandle) =>
+                dumpNextConfig(
+                  context,
+                  callProcessor(
+                    context,
+                    processorHandle,
+                    configHandle,
+                    contextHandle,
+                  ),
+                ),
             ),
         ),
     );

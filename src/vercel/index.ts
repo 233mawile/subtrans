@@ -126,7 +126,7 @@ export async function handleRequest(request: Request): Promise<Response> {
   }
 
   try {
-    const { processorUrl, subscriptionUrl } = parseRequest(request);
+    const { processorUrl, subscriptionUrl, vars } = parseRequest(request);
     const requestUserAgent = request.headers.get("user-agent") ?? undefined;
     const [
       { headers: subscriptionHeaders, text: subscriptionText },
@@ -138,6 +138,7 @@ export async function handleRequest(request: Request): Promise<Response> {
     const result = await transformSubscription({
       processorSource: processor.text,
       subscriptionText,
+      vars,
     });
 
     if (!result.ok) {

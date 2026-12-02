@@ -89,6 +89,7 @@ export async function transformSubscription(
       config,
       input.processorSource,
       PROCESSOR_SOURCE_ID,
+      input.vars,
     );
   } catch (error) {
     return createFailure(getSandboxFailureCode(error), error);

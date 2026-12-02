@@ -3,6 +3,7 @@ import { AppError, EXIT_CODES } from "../core/appError.ts";
 export interface RequestInput {
   processorUrl: string;
   subscriptionUrl: string;
+  vars: Record<string, string>;
 }
 
 function createRequestError(message: string): AppError {
@@ -41,6 +42,15 @@ function parseRemoteUrl(value: string | null, parameterName: string): string {
 
 export function parseRequest(request: Request): RequestInput {
   const requestUrl = new URL(request.url);
+  const vars: Record<string, string> = {};
+
+  for (const [key, value] of requestUrl.searchParams.entries()) {
+    if (key === "url" || key === "script") {
+      continue;
+    }
+
+    vars[key] = value;
+  }
 
   return {
     processorUrl: parseRemoteUrl(
@@ -48,5 +58,6 @@ export function parseRequest(request: Request): RequestInput {
       "script",
     ),
     subscriptionUrl: parseRemoteUrl(requestUrl.searchParams.get("url"), "url"),
+    vars,
   };
 }
